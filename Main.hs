@@ -59,6 +59,8 @@ main = do
                         & Unicode.encodeUtf8
     fileDebugStream :: Stream IO Word8
     fileDebugStream = Stream.concatMap formatForDebug files
+    fileNames :: Stream IO Word8
+    fileNames = Stream.concatMap (Unicode.encodeUtf8 . Stream.fromList) $ Stream.intersperse "\n" $ fmap Path.toString files
     files :: Stream IO Path
     files = File.read (Path.fromString_ ".debug-files")
               & Unicode.decodeUtf8
