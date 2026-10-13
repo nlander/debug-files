@@ -63,13 +63,43 @@ main = do
     files = File.read (Path.fromString_ ".debug-files")
               & Unicode.decodeUtf8
               & Unicode.lines Fold.toList
-              & Stream.filter checkComment
-              & Stream.mapMaybe Path.fromString
-              & Stream.unfoldEach expandDirectories
-    checkComment :: String -> Bool
-    checkComment ""      = False
-    checkComment ('#':_) = False
-    checkComment _       = True
+              & getFilePaths
+
+formatForDebug :: Path -> Stream IO Word8
+formatForDebug fileName = beforeContents
+  `Stream.append` File.read fileName
+  `Stream.append` afterContents
+  where
+    beforeContents :: Stream IO Word8
+    beforeContents = "### "
+      ++ Path.toString fileName
+      ++ "\n```"
+      ++ debugHeaderLanguage
+      ++ "\n"
+      & Stream.fromList
+      & Unicode.encodeUtf8
+    afterContents :: Stream IO Word8
+    afterContents = "\n```\n"
+                      & Stream.fromList
+                      & Unicode.encodeUtf8
+    debugHeaderLanguage :: String
+    debugHeaderLanguage = case fileExtension of
+      "hs"    -> "haskell"
+      "bzl"   -> "starlark"
+      "bazel" -> "starlark"
+      ext     -> ext
+    fileExtension :: String
+    fileExtension = case Path.splitExtension fileName of
+      Nothing -> ""
+      Just (_, ext) -> drop 1 $ Path.toString ext
+
+getFilePaths :: Stream IO String -> Stream IO Path
+getFilePaths debugSpec =
+  debugSpec
+    & Stream.filter checkComment
+    & Stream.mapMaybe Path.fromString
+    & Stream.unfoldEach expandDirectories
+  where
     expandDirectories :: Unfold IO Path Path
     expandDirectories =
       Unfold.lmapM expandDirectory Unfold.fromStream
@@ -80,30 +110,7 @@ main = do
                       & fmap (Path.join path)
                       & Stream.unfoldEach expandDirectories
         else pure $ Stream.fromPure path
-    formatForDebug :: Path -> Stream IO Word8
-    formatForDebug fileName = beforeContents
-      `Stream.append` File.read fileName
-      `Stream.append` afterContents
-      where
-        beforeContents :: Stream IO Word8
-        beforeContents = "### "
-          ++ Path.toString fileName
-          ++ "\n```"
-          ++ debugHeaderLanguage
-          ++ "\n"
-          & Stream.fromList
-          & Unicode.encodeUtf8
-        afterContents :: Stream IO Word8
-        afterContents = "\n```\n"
-                          & Stream.fromList
-                          & Unicode.encodeUtf8
-        debugHeaderLanguage :: String
-        debugHeaderLanguage = case fileExtension of
-          "hs"    -> "haskell"
-          "bzl"   -> "starlark"
-          "bazel" -> "starlark"
-          ext     -> ext
-        fileExtension :: String
-        fileExtension = case Path.splitExtension fileName of
-          Nothing -> ""
-          Just (_, ext) -> drop 1 $ Path.toString ext
+    checkComment :: String -> Bool
+    checkComment ""      = False
+    checkComment ('#':_) = False
+    checkComment _       = True
