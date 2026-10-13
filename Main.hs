@@ -8,8 +8,12 @@ import Data.Word (Word8)
 import qualified Streamly.Data.Stream as Stream
 import Streamly.Data.Stream (Stream)
 import qualified Streamly.Data.Fold as Fold
+import qualified Streamly.Data.Unfold as Unfold
+import Streamly.Data.Unfold (Unfold)
 import qualified Streamly.Internal.FileSystem.FileIO as File
 import Streamly.Internal.FileSystem.Path (Path)
+import qualified Streamly.Internal.FileSystem.DirIO as Dir
+import System.Directory (doesDirectoryExist)
 import qualified Streamly.Internal.FileSystem.Path as Path
 import qualified Streamly.Unicode.Stream as Unicode
 import qualified Streamly.Internal.Unicode.Stream as Unicode
@@ -61,10 +65,21 @@ main = do
               & Unicode.lines Fold.toList
               & Stream.filter checkComment
               & Stream.mapMaybe Path.fromString
+              & Stream.unfoldEach expandDirectories
     checkComment :: String -> Bool
     checkComment ""      = False
     checkComment ('#':_) = False
     checkComment _       = True
+    expandDirectories :: Unfold IO Path Path
+    expandDirectories =
+      Unfold.lmapM expandDirectory Unfold.fromStream
+    expandDirectory :: Path -> IO (Stream IO Path)
+    expandDirectory path = doesDirectoryExist (Path.toString path) >>=
+      \dirExists -> if dirExists
+        then pure $ Dir.read path
+                      & fmap (Path.join path)
+                      & Stream.unfoldEach expandDirectories
+        else pure $ Stream.fromPure path
     formatForDebug :: Path -> Stream IO Word8
     formatForDebug fileName = beforeContents
       `Stream.append` File.read fileName
