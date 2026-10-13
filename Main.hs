@@ -8,7 +8,9 @@ import Data.Word (Word8)
 import qualified Streamly.Data.Stream as Stream
 import Streamly.Data.Stream (Stream)
 import qualified Streamly.Data.Fold as Fold
-import qualified Streamly.FileSystem.File as File
+import qualified Streamly.Internal.FileSystem.FileIO as File
+import Streamly.Internal.FileSystem.Path (Path)
+import qualified Streamly.Internal.FileSystem.Path as Path
 import qualified Streamly.Unicode.Stream as Unicode
 import qualified Streamly.Internal.Unicode.Stream as Unicode
 import qualified Streamly.System.Command as Command
@@ -53,23 +55,24 @@ main = do
                         & Unicode.encodeUtf8
     fileDebugStream :: Stream IO Word8
     fileDebugStream = Stream.concatMap formatForDebug files
-    files :: Stream IO FilePath
-    files = File.read ".debug-files"
+    files :: Stream IO Path
+    files = File.read (Path.fromString_ ".debug-files")
               & Unicode.decodeUtf8
               & Unicode.lines Fold.toList
               & Stream.filter checkComment
+              & Stream.mapMaybe Path.fromString
     checkComment :: String -> Bool
     checkComment ""      = False
     checkComment ('#':_) = False
     checkComment _       = True
-    formatForDebug :: FilePath -> Stream IO Word8
+    formatForDebug :: Path -> Stream IO Word8
     formatForDebug fileName = beforeContents
       `Stream.append` File.read fileName
       `Stream.append` afterContents
       where
         beforeContents :: Stream IO Word8
         beforeContents = "### "
-          ++ fileName
+          ++ Path.toString fileName
           ++ "\n```"
           ++ debugHeaderLanguage
           ++ "\n"
@@ -86,10 +89,6 @@ main = do
           "bazel" -> "starlark"
           ext     -> ext
         fileExtension :: String
-        fileExtension = if dot `elem` fileName
-          then reverse fileName
-                 & takeWhile (/= dot)
-                 & reverse
-          else ""
-        dot :: Char
-        dot = '.'
+        fileExtension = case Path.splitExtension fileName of
+          Nothing -> ""
+          Just (_, ext) -> drop 1 $ Path.toString ext
