@@ -59,29 +59,11 @@ main = do
                         & Unicode.encodeUtf8
     fileDebugStream :: Stream IO Word8
     fileDebugStream = Stream.concatMap formatForDebug files
-    fileNames :: Stream IO Word8
-    fileNames = Stream.concatMap (Unicode.encodeUtf8 . Stream.fromList) $ Stream.intersperse "\n" $ fmap Path.toString files
     files :: Stream IO Path
     files = File.read (Path.fromString_ ".debug-files")
               & Unicode.decodeUtf8
               & Unicode.lines Fold.toList
-              & Stream.filter checkComment
-              & Stream.mapMaybe Path.fromString
-              & Stream.unfoldEach expandDirectories
-    checkComment :: String -> Bool
-    checkComment ""      = False
-    checkComment ('#':_) = False
-    checkComment _       = True
-    expandDirectories :: Unfold IO Path Path
-    expandDirectories =
-      Unfold.lmapM expandDirectory Unfold.fromStream
-    expandDirectory :: Path -> IO (Stream IO Path)
-    expandDirectory path = doesDirectoryExist (Path.toString path) >>=
-      \dirExists -> if dirExists
-        then pure $ Dir.read path
-                      & fmap (Path.join path)
-                      & Stream.unfoldEach expandDirectories
-        else pure $ Stream.fromPure path
+              & getFilePaths
     formatForDebug :: Path -> Stream IO Word8
     formatForDebug fileName = beforeContents
       `Stream.append` File.read fileName
@@ -109,3 +91,25 @@ main = do
         fileExtension = case Path.splitExtension fileName of
           Nothing -> ""
           Just (_, ext) -> drop 1 $ Path.toString ext
+
+getFilePaths :: Stream IO String -> Stream IO Path
+getFilePaths debugSpec =
+  debugSpec
+    & Stream.filter checkComment
+    & Stream.mapMaybe Path.fromString
+    & Stream.unfoldEach expandDirectories
+  where
+    expandDirectories :: Unfold IO Path Path
+    expandDirectories =
+      Unfold.lmapM expandDirectory Unfold.fromStream
+    expandDirectory :: Path -> IO (Stream IO Path)
+    expandDirectory path = doesDirectoryExist (Path.toString path) >>=
+      \dirExists -> if dirExists
+        then pure $ Dir.read path
+                      & fmap (Path.join path)
+                      & Stream.unfoldEach expandDirectories
+        else pure $ Stream.fromPure path
+    checkComment :: String -> Bool
+    checkComment ""      = False
+    checkComment ('#':_) = False
+    checkComment _       = True

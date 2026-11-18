@@ -1,11 +1,19 @@
-load("@elodie_bazel_rules//haskell:definitions.bzl", "haskell_binary", "haskell_repl")
+load("@elodie_bazel_rules//haskell:definitions.bzl", "haskell_repl", "haskell_library")
 
-haskell_binary(
-    name = "debug_files_binary",
-    srcs = ["Main.hs"],
+haskell_library(
+    name = "debug_files_test_lib",
+    modules = ["Main", "Test"],
+    deps = ["@elodie_haskell_test_utils//:elodie_haskell_test_utils_library"],
+    deps_external = [
+        "tasty-1.5.4-8vagja4JwCw6nrHEjBxmDQ",
+        "tasty-hunit-0.10.2-I4v5lyi3159JaTlAlWHCDG",
+        "streamly-core-0.3.1-CUoCVYYa2AM5fw7rYVxEE7",
+        "streamly-process-0.4.1-9Igrbls4lcy2TKmldgx5gh"
+    ],
+    srcs = ["Main.hs", "Test.hs"],
 )
 
 haskell_repl(
-    name = "debug_files_repl",
-    srcs = ["Main.hs"],
+    name = "debug_files_test_repl",
+    lib = "debug_files_test_lib",
 )

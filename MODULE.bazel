@@ -7,5 +7,12 @@ bazel_dep(name = "elodie_bazel_rules", version = "0.1.0")
 git_override(
     module_name = "elodie_bazel_rules",
     remote = "https://github.com/nlander/elodie_bazel_rules.git",
-    commit = "069c1ce1041a055b95d9056150909cd8045946f2",
+    commit = "d1231bd7ddf8c59d788ac1d21fa5e8f7f10a5866",
+)
+
+bazel_dep(name = "elodie_haskell_test_utils", version = "0.1.0")
+git_override(
+    module_name = "elodie_haskell_test_utils",
+    remote = "https://github.com/nlander/elodie_haskell_test_utils.git",
+    commit = "d16a697a027b79b62a3ae152bf2d8300d7bf61ae",
 )
