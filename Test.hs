@@ -21,7 +21,7 @@ import Main
 
 tests :: TestTree
 tests = testGroup "DebugFiles"
-  [ Unit.testCase "namesOfFiles" $ do
+  [ Unit.testCase "fileNames" $ do
       fileNameStrings <-
         ["directorioPrueba"]
           & Stream.fromList
