@@ -27,7 +27,7 @@ tests = testGroup "DebugFiles"
           & Stream.fromList
           & getFilePaths
           & fileNames
-      fileNameStrings @?= ["p", "p.txt", "prueba", "prueba.txt"]
+      fileNameStrings @?= ["directorioPrueba/prueba.txt","directorioPrueba/prueba","directorioPrueba/dirPrueba/p","directorioPrueba/dirPrueba/p.txt"]
   -- , Unit.testCase "fileContents" $ do
   ]
 
