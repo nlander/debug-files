@@ -64,33 +64,34 @@ main = do
               & Unicode.decodeUtf8
               & Unicode.lines Fold.toList
               & getFilePaths
-    formatForDebug :: Path -> Stream IO Word8
-    formatForDebug fileName = beforeContents
-      `Stream.append` File.read fileName
-      `Stream.append` afterContents
-      where
-        beforeContents :: Stream IO Word8
-        beforeContents = "### "
-          ++ Path.toString fileName
-          ++ "\n```"
-          ++ debugHeaderLanguage
-          ++ "\n"
-          & Stream.fromList
-          & Unicode.encodeUtf8
-        afterContents :: Stream IO Word8
-        afterContents = "\n```\n"
-                          & Stream.fromList
-                          & Unicode.encodeUtf8
-        debugHeaderLanguage :: String
-        debugHeaderLanguage = case fileExtension of
-          "hs"    -> "haskell"
-          "bzl"   -> "starlark"
-          "bazel" -> "starlark"
-          ext     -> ext
-        fileExtension :: String
-        fileExtension = case Path.splitExtension fileName of
-          Nothing -> ""
-          Just (_, ext) -> drop 1 $ Path.toString ext
+
+formatForDebug :: Path -> Stream IO Word8
+formatForDebug fileName = beforeContents
+  `Stream.append` File.read fileName
+  `Stream.append` afterContents
+  where
+    beforeContents :: Stream IO Word8
+    beforeContents = "### "
+      ++ Path.toString fileName
+      ++ "\n```"
+      ++ debugHeaderLanguage
+      ++ "\n"
+      & Stream.fromList
+      & Unicode.encodeUtf8
+    afterContents :: Stream IO Word8
+    afterContents = "\n```\n"
+                      & Stream.fromList
+                      & Unicode.encodeUtf8
+    debugHeaderLanguage :: String
+    debugHeaderLanguage = case fileExtension of
+      "hs"    -> "haskell"
+      "bzl"   -> "starlark"
+      "bazel" -> "starlark"
+      ext     -> ext
+    fileExtension :: String
+    fileExtension = case Path.splitExtension fileName of
+      Nothing -> ""
+      Just (_, ext) -> drop 1 $ Path.toString ext
 
 getFilePaths :: Stream IO String -> Stream IO Path
 getFilePaths debugSpec =

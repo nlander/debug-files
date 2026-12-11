@@ -14,7 +14,7 @@ import qualified Streamly.Data.Fold as Fold
 import qualified Streamly.System.Command as Command
 import Streamly.Internal.FileSystem.Path (Path)
 import qualified Streamly.Internal.FileSystem.Path as Path
-import qualified Streamly.Internal.Unicode.Parser as Unicode
+import qualified Streamly.Unicode.Stream as Unicode
 
 import qualified Elodie.Test.Utils as Utils
 import Main
@@ -22,14 +22,19 @@ import Main
 tests :: TestTree
 tests = testGroup "DebugFiles"
   [ Unit.testCase "fileNames" $ do
-      fileNameStrings <-
-        ["directorioPrueba"]
-          & Stream.fromList
-          & getFilePaths
-          & fileNames
+      fileNameStrings <- testFiles & fileNames
       fileNameStrings @?= ["directorioPrueba/prueba.txt","directorioPrueba/prueba","directorioPrueba/dirPrueba/p","directorioPrueba/dirPrueba/p.txt"]
-  -- , Unit.testCase "fileContents" $ do
+  , Unit.testCase "fileContents" $ do
+      testFileContents <-
+        testFiles
+          & Stream.concatMap formatForDebug
+          & Unicode.decodeUtf8
+          & Stream.fold Fold.toList
+      testFileContents @?= "### directorioPrueba/prueba.txt\n```txt\notra prueba\nde directorio\n\n```\n### directorioPrueba/prueba\n```\nalgun texto\nde prueba\n\n```\n### directorioPrueba/dirPrueba/p\n```\nm\225s prueba\nde directorios\n\n```\n### directorioPrueba/dirPrueba/p.txt\n```txt\nprueba prueba\nprueba\n\n```\n"
   ]
+
+testFiles :: Stream IO Path
+testFiles = ["directorioPrueba"] & Stream.fromList & getFilePaths
 
 fileNames :: Stream IO Path -> IO [String]
 fileNames = Stream.fold Fold.toList . fmap Path.toString
