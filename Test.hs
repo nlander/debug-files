@@ -1,17 +1,12 @@
 module Test where
 
-import Data.Maybe (mapMaybe)
 import Data.Function ((&))
-import qualified Test.Tasty as Test
 import Test.Tasty (TestTree, testGroup)
-import qualified Test.Tasty.Runners as Runners
-import qualified Test.Tasty.Options as Options
 import qualified Test.Tasty.HUnit as Unit
 import Test.Tasty.HUnit ((@?=))
 import Streamly.Data.Stream (Stream)
 import qualified Streamly.Data.Stream as Stream
 import qualified Streamly.Data.Fold as Fold
-import qualified Streamly.System.Command as Command
 import Streamly.Internal.FileSystem.Path (Path)
 import qualified Streamly.Internal.FileSystem.Path as Path
 import qualified Streamly.Unicode.Stream as Unicode
