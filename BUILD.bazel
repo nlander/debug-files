@@ -16,6 +16,7 @@ haskell_library(
 haskell_repl(
     name = "debug_files_test_repl",
     dependencies = ["debug_files_test_lib"],
+    precompiled_dependencies = ["@elodie_haskell_test_utils//:elodie_haskell_test_utils_library_shared"],
     data = ["directorioPrueba"],
     ghci_script = "//:imports.ghci",
 )
